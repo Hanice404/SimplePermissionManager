@@ -2,8 +2,27 @@ name: CI
 
 on: [push]
 
+env:
+  # Pinned after spksrc hardened package directory cleanup in 59b600f416.
+  SPKSRC_REV: 59b600f4160cc858debf32b6114ec7996f20b54c
+
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: 1.22
+      - name: Run Go tests
+        working-directory: src/cmd
+        run: go test ./...
+      - name: Run CGI authentication tests
+        run: python3 -m unittest discover -s src/cgi -p "test_*.py"
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -34,6 +53,7 @@ jobs:
       - name: Checkout SynoCommunity Source and Docker Image
         run: |
           git clone https://github.com/SynoCommunity/spksrc.git /home/runner/work/spksrc
+          git -C /home/runner/work/spksrc checkout --detach "${SPKSRC_REV}"
           docker pull ghcr.io/synocommunity/spksrc
       - name: Install UPX
         uses: crazy-max/ghaction-upx@v3

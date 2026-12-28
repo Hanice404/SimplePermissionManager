@@ -7,6 +7,8 @@ import sqlite3
 
 from urllib.parse import parse_qs
 
+from spm_auth import authenticated_admin
+
 audit_db_file = '/var/packages/SimplePermissionManager/var/audit.db'
 
 def print_audit_logs():
@@ -40,11 +42,9 @@ def print_audit_logs():
 
 if __name__ == '__main__':
     print("Content-type: application/json\n")
-    f = os.popen('/usr/syno/synoman/webman/modules/authenticate.cgi','r')
-    user = f.read()
 
-    # check user is authenticated
-    if len(user)>0:
+    # check user is an authenticated DSM administrator
+    if authenticated_admin():
         print_audit_logs()
     # reject in case of no authentication
     else:

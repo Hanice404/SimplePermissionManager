@@ -9,15 +9,15 @@ import subprocess
 
 from pathlib import Path
 
+from spm_auth import authenticated_admin
+
 exec_path = "/usr/local/bin/spm-exec"
 
 if __name__ == '__main__':
     print("Content-type: application/json\n")
-    f = os.popen('/usr/syno/synoman/webman/modules/authenticate.cgi','r')
-    user = f.read()
 
-    # check user is authenticated
-    if len(user) > 0:
+    # check user is an authenticated DSM administrator
+    if authenticated_admin():
         acvite = True
 
         if not os.path.exists(exec_path):

@@ -123,6 +123,24 @@ cat << EOF > "$file".sig
 EOF
 ```
 
+### Security Hardening in This Fork
+
+The first hardening pass keeps the existing UID allowlist model while tightening the
+signature fallback path:
+
+- Signature-authorized commands are verified from an open file descriptor and executed
+  through that descriptor. The command must be a regular file that is not writable by
+  the caller. It runs from `/` with a fixed `PATH`, an explicit root identity, and
+  without caller-supplied loader or shell startup variables. Signed scripts that depend
+  on their original `$0` path or custom environment variables may need to be adjusted.
+- For signature-only callers, `-pid` is opened with the caller's effective credentials.
+  The path must be writable by the caller, and symlinks or non-regular files are
+  rejected. UID-approved callers retain the previous root-side fallback.
+- CGI endpoints now require the authenticated DSM user to be a member of the
+  `administrators` group (UID 0 is also accepted).
+- CI pins `spksrc` to a revision containing the package-directory cleanup fix and runs
+  Go and CGI authentication tests before building packages.
+
 ### Run Command in Packages
 
 ```

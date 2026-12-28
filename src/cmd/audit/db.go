@@ -12,12 +12,21 @@ var (
 	dsn = "/var/packages/SimplePermissionManager/var/audit.db"
 )
 
-func init() {
+func Init() error {
+	return InitWithPath(dsn)
+}
+
+func InitWithPath(path string) error {
 	var err error
-	db, err = gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	db, err = gorm.Open(sqlite.Open(path), &gorm.Config{})
 	if err != nil {
-		panic(fmt.Sprintf("failed to connect audit database, dsn: %s", dsn))
+		db = nil
+		return fmt.Errorf("connect audit database %s: %w", path, err)
 	}
 
-	db.AutoMigrate(&Audit{})
+	if err = db.AutoMigrate(&Audit{}); err != nil {
+		db = nil
+		return fmt.Errorf("migrate audit database %s: %w", path, err)
+	}
+	return nil
 }

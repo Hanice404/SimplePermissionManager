@@ -7,6 +7,8 @@ import configparser
 
 from urllib.parse import parse_qs
 
+from spm_auth import authenticated_admin
+
 permissions_file = '/var/packages/SimplePermissionManager/etc/permissions.json'
 
 def chunks(lst, n):
@@ -86,11 +88,9 @@ def print_packages():
 
 if __name__ == '__main__':
     print("Content-type: application/json\n")
-    f = os.popen('/usr/syno/synoman/webman/modules/authenticate.cgi','r')
-    user = f.read()
 
-    # check user is authenticated
-    if len(user)>0:
+    # check user is an authenticated DSM administrator
+    if authenticated_admin():
         print_packages()
     # reject in case of no authentication
     else:

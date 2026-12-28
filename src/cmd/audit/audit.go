@@ -1,6 +1,8 @@
 package audit
 
 import (
+	"fmt"
+
 	"gorm.io/gorm"
 )
 
@@ -29,6 +31,9 @@ type Audit struct {
 }
 
 func Add(cmd string, uid int, action Action, pkg string, signer string, typ Type, reason string) error {
+	if db == nil {
+		return fmt.Errorf("audit database is not initialized")
+	}
 	result := db.Create(&Audit{
 		Command:         cmd,
 		UID:             uid,

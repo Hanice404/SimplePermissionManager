@@ -53,6 +53,7 @@ SimplePermissionManager_extra_install:
 	done
 
 	install -m 755 -d $(STAGING_DIR)/cgi/
+	install -m 644 src/cgi/spm_auth.py $(STAGING_DIR)/cgi/spm_auth.py
 	install -m 755 src/cgi/config.cgi $(STAGING_DIR)/cgi/config.cgi
 	install -m 755 src/cgi/list-audit-logs.cgi $(STAGING_DIR)/cgi/list-audit-logs.cgi
 	install -m 755 src/cgi/list-packages.cgi $(STAGING_DIR)/cgi/list-packages.cgi

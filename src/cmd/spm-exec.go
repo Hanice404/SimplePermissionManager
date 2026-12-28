@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"os/user"
@@ -145,9 +146,13 @@ type Config struct {
 	TrustSignature bool `json:"trustSignature"`
 }
 
+const signedCommandPath = "/usr/local/sbin:/usr/local/bin:/usr/syno/sbin:/usr/syno/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
 type PermissionChecker struct {
 	commandAndArgs []string
 	uid            int
+	signatureOnly  bool
+	signedCommand  *os.File
 }
 
 func loadPermissionConfig() (*Permission, error) {
@@ -293,23 +298,58 @@ func (p *PermissionChecker) verifySignatureBySingleRootKey(rootPubKey string, si
 	return err
 }
 
-func (p *PermissionChecker) isCommandSignatureOK(commandPath, sigPath string) bool {
+func (p *PermissionChecker) openSignedCommand(commandPath, sigPath string) (*os.File, error) {
 	signature, err := loadSignature(sigPath)
 	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "load signature failed: %s\n", err)
-		return false
+		return nil, fmt.Errorf("load signature failed: %w", err)
 	}
 
-	data, err := os.ReadFile(commandPath)
+	commandFile, err := os.OpenFile(commandPath, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return false
+		return nil, fmt.Errorf("open command failed: %w", err)
+	}
+
+	info, err := commandFile.Stat()
+	if err != nil {
+		_ = commandFile.Close()
+		return nil, fmt.Errorf("stat command failed: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		_ = commandFile.Close()
+		return nil, fmt.Errorf("signed command is not a regular file")
+	}
+	groups, err := os.Getgroups()
+	if err != nil {
+		_ = commandFile.Close()
+		return nil, fmt.Errorf("get caller groups failed: %w", err)
+	}
+	writable, err := isFileWritableBy(info, p.uid, os.Getgid(), groups)
+	if err != nil {
+		_ = commandFile.Close()
+		return nil, err
+	}
+	if writable {
+		_ = commandFile.Close()
+		return nil, fmt.Errorf("signed command is writable by caller")
+	}
+
+	data, err := io.ReadAll(commandFile)
+	if err != nil {
+		_ = commandFile.Close()
+		return nil, fmt.Errorf("read command failed: %w", err)
 	}
 
 	err = p.verifySignature(signature, data)
 	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "verify signature failed: %s\n", err)
+		_ = commandFile.Close()
+		return nil, fmt.Errorf("verify signature failed: %w", err)
 	}
-	return err == nil
+
+	if _, err = commandFile.Seek(0, io.SeekStart); err != nil {
+		_ = commandFile.Close()
+		return nil, fmt.Errorf("rewind command failed: %w", err)
+	}
+	return commandFile, nil
 }
 
 func (p *PermissionChecker) checkPermission() (_user *user.User) {
@@ -328,14 +368,13 @@ func (p *PermissionChecker) checkPermission() (_user *user.User) {
 		os.Exit(1)
 	}
 
-	if p.uid == 0 {
-		return
+	if p.uid != 0 && os.Geteuid() != 0 {
+		_, _ = fmt.Fprintln(os.Stderr, "spm-exec must be installed setuid root")
+		os.Exit(1)
 	}
 
-	setuidErr := syscall.Setuid(0)
-	if setuidErr != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "%s\n", setuidErr)
-		os.Exit(1)
+	if p.uid == 0 {
+		return
 	}
 
 	if p.isUIDPermissionOK() {
@@ -343,9 +382,10 @@ func (p *PermissionChecker) checkPermission() (_user *user.User) {
 	}
 
 	var (
-		sigPath string
-		config  *Config
-		cmd     = p.commandAndArgs[0]
+		sigPath       string
+		config        *Config
+		cmd           = p.commandAndArgs[0]
+		signedCommand *os.File
 	)
 
 	sigPath = cmd + ".sig"
@@ -366,10 +406,13 @@ func (p *PermissionChecker) checkPermission() (_user *user.User) {
 		goto ErrPermission
 	}
 
-	if p.isCommandSignatureOK(cmd, sigPath) {
+	signedCommand, err = p.openSignedCommand(cmd, sigPath)
+	if err == nil {
+		p.signatureOnly = true
+		p.signedCommand = signedCommand
 		return
 	}
-	_, _ = fmt.Fprintf(os.Stderr, "%s signature is not match\n", cmd)
+	_, _ = fmt.Fprintf(os.Stderr, "%s\n", err)
 
 ErrPermission:
 	_, _ = fmt.Fprintf(os.Stderr, "%s\n", os.ErrPermission)
@@ -411,29 +454,214 @@ func parseArgs(args []string) (spmArgs []string, commandAndArgs []string) {
 	return
 }
 
-func runCommand(user *user.User, commandAndArgs []string, pid *string) {
-	subProcess := exec.Command(commandAndArgs[0], commandAndArgs[1:]...)
+func signedCommandEnvironment() []string {
+	env := []string{
+		"PATH=" + signedCommandPath,
+		"HOME=/root",
+		"USER=root",
+		"LOGNAME=root",
+		"SHELL=/bin/sh",
+		"TMPDIR=/tmp",
+	}
+
+	for _, key := range []string{"LANG", "LC_ALL", "LC_CTYPE", "TZ"} {
+		if value, ok := os.LookupEnv(key); ok {
+			env = append(env, key+"="+value)
+		}
+	}
+	return env
+}
+
+func isFileWritableBy(info os.FileInfo, uid, gid int, groups []int) (bool, error) {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return false, fmt.Errorf("cannot determine signed command ownership")
+	}
+
+	mode := info.Mode().Perm()
+	if int(stat.Uid) == uid {
+		return mode&0200 != 0, nil
+	}
+
+	inGroup := int(stat.Gid) == gid
+	if !inGroup {
+		for _, group := range groups {
+			if group == int(stat.Gid) {
+				inGroup = true
+				break
+			}
+		}
+	}
+	if inGroup {
+		return mode&0020 != 0, nil
+	}
+	return mode&0002 != 0, nil
+}
+
+func openRegularPIDFile(path string, perm os.FileMode) (*os.File, error) {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, perm)
+	if err != nil {
+		return nil, err
+	}
+
+	info, err := file.Stat()
+	if err != nil {
+		_ = file.Close()
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		_ = file.Close()
+		return nil, fmt.Errorf("pid path is not a regular file")
+	}
+	return file, nil
+}
+
+func writePIDFile(file *os.File, pid int) error {
+	if err := file.Truncate(0); err != nil {
+		return err
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintf(file, "%d", pid)
+	return err
+}
+
+func openPIDFileAsCaller(path string, account *user.User) (*os.File, error) {
+	uid, err := strconv.Atoi(account.Uid)
+	if err != nil {
+		return nil, err
+	}
+	gid, err := strconv.Atoi(account.Gid)
+	if err != nil {
+		return nil, err
+	}
+
+	euid := syscall.Geteuid()
+	egid := syscall.Getegid()
+	if err = syscall.Setegid(gid); err != nil {
+		return nil, fmt.Errorf("drop effective gid: %w", err)
+	}
+	if err = syscall.Seteuid(uid); err != nil {
+		_ = syscall.Setegid(egid)
+		return nil, fmt.Errorf("drop effective uid: %w", err)
+	}
+
+	file, openErr := openRegularPIDFile(path, 0644)
+
+	euidErr := syscall.Seteuid(euid)
+	egidErr := syscall.Setegid(egid)
+	if euidErr != nil || egidErr != nil {
+		if file != nil {
+			_ = file.Close()
+		}
+		if euidErr != nil {
+			return nil, fmt.Errorf("restore effective uid: %w", euidErr)
+		}
+		return nil, fmt.Errorf("restore effective gid: %w", egidErr)
+	}
+	if openErr != nil {
+		return nil, openErr
+	}
+	return file, nil
+}
+
+func writeRootPIDFile(path string, account *user.User, pid int) error {
+	file, err := openRegularPIDFile(path, 0644)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	if err = file.Chmod(0644); err != nil {
+		return err
+	}
+	if err = writePIDFile(file, pid); err != nil {
+		return err
+	}
+
+	uid, err := strconv.Atoi(account.Uid)
+	if err != nil {
+		return err
+	}
+	gid, err := strconv.Atoi(account.Gid)
+	if err != nil {
+		return err
+	}
+	return file.Chown(uid, gid)
+}
+
+func newSignedCommand(commandAndArgs []string, signedCommand *os.File) *exec.Cmd {
+	subProcess := exec.Command("/proc/self/fd/3", commandAndArgs[1:]...)
+	subProcess.ExtraFiles = []*os.File{signedCommand}
+	subProcess.Env = signedCommandEnvironment()
+	subProcess.Dir = "/"
+	return subProcess
+}
+
+func runCommand(account *user.User, commandAndArgs []string, pid *string, signatureOnly bool, signedCommand *os.File) {
+	var pidFile *os.File
+	if pid != nil && signatureOnly {
+		var err error
+		pidFile, err = openPIDFileAsCaller(*pid, account)
+		if err != nil {
+			_, _ = fmt.Fprintf(os.Stderr, "cannot open pid file as caller: %s\n", err)
+			os.Exit(1)
+		}
+	}
+
+	var subProcess *exec.Cmd
+	if signatureOnly {
+		if signedCommand == nil {
+			_, _ = fmt.Fprintln(os.Stderr, "signed command was not verified")
+			os.Exit(1)
+		}
+		subProcess = newSignedCommand(commandAndArgs, signedCommand)
+	} else {
+		subProcess = exec.Command(commandAndArgs[0], commandAndArgs[1:]...)
+	}
 	subProcess.Stdin = os.Stdin
 	subProcess.Stdout = os.Stdout
 	subProcess.Stderr = os.Stderr
 
-	err := subProcess.Start()
-	if err != nil {
-		fmt.Fprint(os.Stderr, err.Error())
-		goto exit
+	if os.Geteuid() == 0 && os.Getuid() != 0 {
+		if err := syscall.Setuid(0); err != nil {
+			_, _ = fmt.Fprintf(os.Stderr, "%s\n", err)
+			os.Exit(1)
+		}
+	}
+
+	if err := subProcess.Start(); err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
 	if pid != nil {
-		_ = syscall.Umask(0)
-		_ = os.WriteFile(*pid, []byte(fmt.Sprintf("%d", subProcess.Process.Pid)), 0644)
-		uid, _ := strconv.Atoi(user.Uid)
-		gid, _ := strconv.Atoi(user.Gid)
-		_ = os.Chown(*pid, uid, gid)
+		var err error
+		if pidFile != nil {
+			err = writePIDFile(pidFile, subProcess.Process.Pid)
+			closeErr := pidFile.Close()
+			if err == nil {
+				err = closeErr
+			}
+		} else {
+			err = writeRootPIDFile(*pid, account, subProcess.Process.Pid)
+		}
+		if err != nil {
+			_, _ = fmt.Fprintf(os.Stderr, "write pid file failed: %s\n", err)
+			_ = subProcess.Process.Kill()
+			_ = subProcess.Wait()
+			os.Exit(1)
+		}
 	}
 
-	_ = subProcess.Wait()
-
-exit:
+	if err := subProcess.Wait(); err != nil {
+		if exitErr, ok := err.(*exec.ExitError); ok {
+			os.Exit(exitErr.ExitCode())
+		}
+		_, _ = fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	os.Exit(subProcess.ProcessState.ExitCode())
 }
 
@@ -452,7 +680,11 @@ func main() {
 		commandAndArgs: commandAndArgs,
 	}
 
-	user := checker.checkPermission()
+	if err := audit.Init(); err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "init audit database failed: %s\n", err)
+	}
 
-	runCommand(user, commandAndArgs, pid)
+	account := checker.checkPermission()
+
+	runCommand(account, commandAndArgs, pid, checker.signatureOnly, checker.signedCommand)
 }
