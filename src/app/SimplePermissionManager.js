@@ -100,6 +100,10 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
                 grid.setHeight(height);
             }
         });
+        var overview = Ext.getCmp("spm_overview");
+        if (overview && overview.setHeight) {
+            overview.setHeight(height);
+        }
     },
     injectStyles: function () {
         if (
@@ -112,7 +116,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
 
         var css = [
             ".spm-overview{padding:0 2px 2px;color:#263445;}",
-            ".spm-hero{padding:22px 24px;border:1px solid #d7e0ec;border-radius:6px;background-color:#f7f9fc;}",
+            ".spm-hero{box-sizing:border-box;padding:22px 24px;border:1px solid #d7e0ec;border-radius:6px;background-color:#f7f9fc;}",
             ".spm-hero .x-panel-body{background:transparent!important;color:inherit!important;padding:0!important;}",
             ".spm-hero-active{background-color:#f1faf5;border-color:#c4e4d2;}",
             ".spm-hero-inactive{background-color:#fff8ea;border-color:#efd8a8;}",
@@ -136,7 +140,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             ".spm-tip{display:flex;gap:12px;margin-top:14px;padding:13px 16px;border-left:3px solid #4d84d6;border-radius:3px;background:#f4f8fd;color:#56677c;font-size:12px;line-height:19px;}",
             ".spm-tip-title{color:#31527d;font-weight:600;white-space:nowrap;}",
             ".spm-tip-body{min-width:0;}",
-            ".spm-action-panel{margin-top:14px;padding:14px 16px;border:1px dashed #d9c292;border-radius:6px;background:#fffdf8;}",
+            ".spm-action-panel{box-sizing:border-box;margin-top:14px;padding:14px 16px;border:1px dashed #d9c292;border-radius:6px;background:#fffdf8;}",
             ".spm-action-panel .x-panel-body{background:transparent!important;padding:0!important;}",
             ".spm-action-panel .x-btn{margin-left:18px;}",
             ".spm-action-title{margin-bottom:2px;color:#4d3e23;font-size:13px;font-weight:600;line-height:19px;}",
@@ -354,6 +358,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         var actionBar = {
             id: "spm_activation_bar",
             xtype: "panel",
+            anchor: "100%",
             cls: "spm-action-panel",
             border: false,
             bodyStyle: "background: transparent; padding: 0;",
@@ -361,11 +366,13 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             layoutConfig: {
                 align: "middle",
             },
+            height: 92,
             hidden: status.active || status.loadError,
             items: [
                 {
                     xtype: "panel",
                     flex: 1,
+                    height: 64,
                     border: false,
                     bodyStyle: "background: transparent; padding: 0;",
                     html:
@@ -383,6 +390,8 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         var hero = new Ext.Panel({
             id: "spm_status_hero",
             border: false,
+            anchor: "100%",
+            height: 134,
             cls: "spm-hero " + heroStateClass,
             bodyStyle: "background: transparent; padding: 0;",
             html: this.getHeroHtml(status),
@@ -391,12 +400,16 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         var cards = new Ext.Panel({
             id: "spm_summary_cards",
             border: false,
+            anchor: "100%",
+            height: 154,
             bodyStyle: "background: transparent; padding: 0;",
             html: this.getSummaryCardsHtml(status),
         });
 
         var note = new Ext.Panel({
             border: false,
+            anchor: "100%",
+            height: 68,
             bodyStyle: "background: transparent; padding: 0;",
             html:
                 '<div class="spm-tip">' +
@@ -410,13 +423,13 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         });
 
         return new Ext.Panel({
+            id: "spm_overview",
             cls: "spm-overview",
             border: false,
+            height: 500,
+            autoScroll: true,
             bodyStyle: "background: transparent; padding: 0;",
-            layout: "vbox",
-            layoutConfig: {
-                align: "stretch",
-            },
+            layout: "anchor",
             items: [hero, cards, actionBar, note],
         });
     },
@@ -464,6 +477,10 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             } else {
                 activeButton.hide();
             }
+        }
+        var overview = Ext.getCmp("spm_overview");
+        if (overview && overview.doLayout) {
+            overview.doLayout();
         }
     },
     setOverviewActive: function (active) {
