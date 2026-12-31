@@ -29,6 +29,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
     constructor: function (config) {
         this.appInstance = config.appInstance;
         this.injectStyles();
+        this.grids = [];
 
         this.tabs = function () {
             var allTabs = [];
@@ -86,6 +87,19 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         );
 
         this.callParent([config]);
+        this.on("resize", this.resizeGrids, this);
+        this.resizeGrids();
+    },
+    resizeGrids: function () {
+        if (!this.grids) {
+            return;
+        }
+        var height = Math.max(260, (this.getHeight() || 660) - 145);
+        Ext.each(this.grids, function (grid) {
+            if (grid && grid.setHeight) {
+                grid.setHeight(height);
+            }
+        });
     },
     injectStyles: function () {
         if (
@@ -671,6 +685,11 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             ],
         });
     },
+    createTrackedGrid: function (config) {
+        var grid = new SYNO.ux.GridPanel(config);
+        this.grids.push(grid);
+        return grid;
+    },
     // Create JSON Store grid calling list packages API
     createPackageGrid: function () {
         var localUrl =
@@ -815,6 +834,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             columnLines: true,
             frame: false,
             bbar: paging,
+            height: 500,
             tbar: this.createHintBar(_V("ui", "packages_hint")),
             cls: "spm-grid resource-monitor-performance",
             listeners: {
@@ -830,7 +850,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             },
         };
 
-        return new SYNO.ux.GridPanel(c);
+        return this.createTrackedGrid(c);
     },
     // Create JSON Store grid calling list user API
     createUserGrid: function () {
@@ -957,6 +977,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             columnLines: true,
             frame: false,
             bbar: paging,
+            height: 500,
             tbar: this.createHintBar(_V("ui", "users_hint")),
             cls: "spm-grid resource-monitor-performance",
             listeners: {
@@ -972,7 +993,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             },
         };
 
-        return new SYNO.ux.GridPanel(c);
+        return this.createTrackedGrid(c);
     },
     // Create JSON Store grid calling list audit logs API
     createAuditLogsGrid: function () {
@@ -1169,6 +1190,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             columnLines: true,
             frame: false,
             bbar: paging,
+            height: 500,
             tbar: this.createHintBar(_V("ui", "audit_hint")),
             cls: "spm-grid resource-monitor-performance",
             listeners: {
@@ -1184,6 +1206,6 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             },
         };
 
-        return new SYNO.ux.GridPanel(c);
+        return this.createTrackedGrid(c);
     },
 });
