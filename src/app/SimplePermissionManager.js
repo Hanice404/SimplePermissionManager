@@ -72,6 +72,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
                 padding: "16px",
                 items: [
                     {
+                        id: "spm_tabs",
                         xtype: "syno_tabpanel",
                         activeTab: 0,
                         plain: true,
@@ -94,6 +95,16 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             return;
         }
         var height = Math.max(260, (this.getHeight() || 620) - 145);
+        var tabPanel = Ext.getCmp("spm_tabs");
+        if (tabPanel && tabPanel.getActiveTab) {
+            var activeTab = tabPanel.getActiveTab();
+            if (activeTab && activeTab.setHeight) {
+                activeTab.setHeight(height);
+                if (activeTab.doLayout) {
+                    activeTab.doLayout();
+                }
+            }
+        }
         Ext.each(this.grids, function (grid) {
             if (grid && grid.setHeight) {
                 grid.setHeight(height);
