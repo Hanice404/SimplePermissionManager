@@ -101,12 +101,9 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         });
     },
     injectStyles: function () {
-        if (
-            document.getElementById("spm-ui-style") ||
-            !Ext.util.CSS ||
-            !Ext.util.CSS.createStyleSheet
-        ) {
-            return;
+        var existing = document.getElementById("spm-ui-style");
+        if (existing && existing.parentNode) {
+            existing.parentNode.removeChild(existing);
         }
 
         var css = [
@@ -147,7 +144,11 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             ".spm-cell-ellipsis{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
         ].join("");
 
-        Ext.util.CSS.createStyleSheet(css, "spm-ui-style");
+        var style = document.createElement("style");
+        style.id = "spm-ui-style";
+        style.type = "text/css";
+        style.appendChild(document.createTextNode(css));
+        document.getElementsByTagName("head")[0].appendChild(style);
     },
     loadStatus: function () {
         var status = {
