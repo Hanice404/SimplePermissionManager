@@ -21,6 +21,9 @@ if __name__ == '__main__':
             with open(config_file) as file:
                 config = json.load(file)
 
+        if 'enabled' not in config:
+            config['enabled'] = True
+
         print(json.dumps(config, indent=4))
     # reject in case of no authentication
     else:

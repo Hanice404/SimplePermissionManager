@@ -61,3 +61,20 @@ func AddSignatureApproved(cmd string, uid int, signer string) error {
 func AddDenied(cmd string, uid int) error {
 	return Add(cmd, uid, ActionDenied, "", "", TypeUser, ReasonInvaild(uid))
 }
+
+func AddManagerDisabled(cmd string, uid int) error {
+	return Add(cmd, uid, ActionDenied, "", "", TypeUser, ReasonManagerDisabled())
+}
+
+func Clear() (int64, error) {
+	if db == nil {
+		return 0, fmt.Errorf("audit database is not initialized")
+	}
+	result := db.Exec("DELETE FROM audits")
+	if result.Error != nil {
+		return 0, result.Error
+	}
+	_ = db.Exec("DELETE FROM sqlite_sequence WHERE name = ?", "audits").Error
+	_ = db.Exec("VACUUM").Error
+	return result.RowsAffected, nil
+}

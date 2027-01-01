@@ -1,6 +1,6 @@
 SPK_NAME = SimplePermissionManager
 SPK_VERS = 1.0.0
-SPK_REV = 13
+SPK_REV = 14
 SPK_ICON = src/SimplePermissionManager.png
 WIZARDS_DIR = src/wizard
 DSM_UI_DIR = app
@@ -54,11 +54,13 @@ SimplePermissionManager_extra_install:
 
 	install -m 755 -d $(STAGING_DIR)/cgi/
 	install -m 644 src/cgi/spm_auth.py $(STAGING_DIR)/cgi/spm_auth.py
+	install -m 755 src/cgi/clear-audit-logs.cgi $(STAGING_DIR)/cgi/clear-audit-logs.cgi
 	install -m 755 src/cgi/config.cgi $(STAGING_DIR)/cgi/config.cgi
 	install -m 755 src/cgi/list-audit-logs.cgi $(STAGING_DIR)/cgi/list-audit-logs.cgi
 	install -m 755 src/cgi/list-packages.cgi $(STAGING_DIR)/cgi/list-packages.cgi
 	install -m 755 src/cgi/list-users.cgi $(STAGING_DIR)/cgi/list-users.cgi
 	install -m 755 src/cgi/status.cgi $(STAGING_DIR)/cgi/status.cgi
+	install -m 755 src/cgi/update-config.cgi $(STAGING_DIR)/cgi/update-config.cgi
 	install -m 755 src/cgi/update-package.cgi $(STAGING_DIR)/cgi/update-package.cgi
 	install -m 755 src/cgi/update-user.cgi $(STAGING_DIR)/cgi/update-user.cgi
 

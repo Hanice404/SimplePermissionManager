@@ -41,7 +41,7 @@ if __name__ == '__main__':
             # 3. check verify output
             if acvite is True:
                 desire = "Simple Permission Manager is awesome"
-                real = subprocess.run(["/usr/local/bin/spm-exec", "echo", desire], stdout=subprocess.PIPE, check=False).stdout.decode()
+                real = subprocess.run([exec_path, "--healthcheck"], stdout=subprocess.PIPE, check=False).stdout.decode()
                 if desire not in real:
                     acvite = False
 

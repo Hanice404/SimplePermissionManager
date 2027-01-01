@@ -32,4 +32,18 @@ func TestInitWithPathAndAdd(t *testing.T) {
 	if count != 1 {
 		t.Fatalf("audit rows = %d, want 1", count)
 	}
+
+	cleared, err := Clear()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cleared != 1 {
+		t.Fatalf("cleared rows = %d, want 1", cleared)
+	}
+	if err = db.Model(&Audit{}).Count(&count).Error; err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("audit rows after clear = %d, want 0", count)
+	}
 }

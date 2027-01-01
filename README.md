@@ -138,6 +138,12 @@ signature fallback path:
   rejected. UID-approved callers retain the previous root-side fallback.
 - CGI endpoints now require the authenticated DSM user to be a member of the
   `administrators` group (UID 0 is also accepted).
+- The overview master switch is stored as `enabled` in `config.json` (missing values
+  default to enabled). Turning it off suspends all non-root UID and signature
+  approvals without removing `/usr/local/bin/spm-exec`; root callers are unaffected.
+- The audit toolbar can clear the `audits` table after confirmation. The CGI delegates
+  the write to `spm-exec --clear-audit-logs`, which only accepts root or the SPM package
+  UID recorded in `permissions.json`.
 - CI pins `spksrc` to a revision containing the package-directory cleanup fix and runs
   Go and CGI authentication tests before building packages.
 

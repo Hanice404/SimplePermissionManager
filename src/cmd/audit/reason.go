@@ -17,3 +17,7 @@ func ReasonSignatureVaild(signer string) string {
 func ReasonInvaild(uid int) string {
 	return fmt.Sprintf("user %d is not in approved user and package list and command did not have signature", uid)
 }
+
+func ReasonManagerDisabled() string {
+	return "permission manager is disabled by master switch"
+}

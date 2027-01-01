@@ -120,6 +120,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             ".spm-hero .x-panel-body{background:transparent!important;color:inherit!important;padding:0!important;}",
             ".spm-hero-active{background-color:#f1faf5;border-color:#c4e4d2;}",
             ".spm-hero-inactive{background-color:#fff8ea;border-color:#efd8a8;}",
+            ".spm-hero-disabled{background-color:#f4f5f7;border-color:#cfd6e1;}",
             ".spm-hero-unknown{background-color:#f5f7fa;border-color:#d7e0ec;}",
             ".spm-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}",
             ".spm-hero-copy{min-width:0;}",
@@ -128,6 +129,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             ".spm-hero-dot{display:inline-block;width:11px;height:11px;margin-right:12px;border-radius:50%;background:#8896a8;}",
             ".spm-hero-active .spm-hero-dot{background:#2ba866;box-shadow:0 0 0 5px rgba(43,168,102,0.12);}",
             ".spm-hero-inactive .spm-hero-dot{background:#d99a20;box-shadow:0 0 0 5px rgba(217,154,32,0.12);}",
+            ".spm-hero-disabled .spm-hero-dot{background:#7f8c9e;box-shadow:0 0 0 5px rgba(127,140,158,0.12);}",
             ".spm-hero-desc{margin-top:6px;color:#5d6d82;font-size:13px;line-height:20px;}",
             ".spm-service-chip{display:inline-block;padding:5px 10px;border:1px solid #d6deea;border-radius:3px;background:#fff;color:#5c6f87;font-family:Consolas,Monaco,monospace;font-size:12px;line-height:18px;white-space:nowrap;}",
             ".spm-card-row{display:flex;gap:14px;margin-top:14px;}",
@@ -145,6 +147,11 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             ".spm-action-panel .x-btn{margin-left:18px;}",
             ".spm-action-title{margin-bottom:2px;color:#4d3e23;font-size:13px;font-weight:600;line-height:19px;}",
             ".spm-action-copy{color:#665a45;font-size:12px;line-height:19px;}",
+            ".spm-switch-panel{box-sizing:border-box;margin-top:14px;padding:14px 16px;border:1px solid #dfe6ef;border-radius:6px;background:#fff;}",
+            ".spm-switch-panel .x-panel-body{background:transparent!important;padding:0!important;}",
+            ".spm-switch-panel .x-form-check-wrap{margin-left:18px;}",
+            ".spm-switch-title{margin-bottom:2px;color:#2b3d55;font-size:13px;font-weight:600;line-height:19px;}",
+            ".spm-switch-copy{color:#68788c;font-size:12px;line-height:18px;}",
             ".spm-grid .x-grid3-header{background:#f5f8fc;}",
             ".spm-grid .x-grid3-hd-inner{color:#405168;font-weight:600;}",
             ".spm-grid .x-grid3-cell-inner{color:#344256;}",
@@ -199,6 +206,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
     loadConfig: function () {
         var config = {
             trustSignature: false,
+            enabled: true,
             loadError: true,
         };
 
@@ -216,6 +224,9 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
                         typeof data.trustSignature === "boolean"
                     ) {
                         config = Ext.apply(config, data);
+                        if (typeof config.enabled !== "boolean") {
+                            config.enabled = true;
+                        }
                         config.loadError = false;
                     }
                 } catch (error) {
@@ -246,16 +257,35 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             "</div>"
         );
     },
+    getEffectiveState: function (status, config) {
+        if (!status || status.loadError) {
+            return "unknown";
+        }
+        if (!status.active) {
+            return "inactive";
+        }
+        if (!config || config.loadError) {
+            return "unknown";
+        }
+        if (config.enabled === false) {
+            return "disabled";
+        }
+        return "active";
+    },
     getHeroHtml: function (status) {
         var title;
         var description;
+        var state = this.getEffectiveState(status, this.configData);
 
-        if (status.loadError) {
+        if (state === "unknown") {
             title = _V("ui", "status_unknown");
             description = _V("ui", "status_unknown_hint");
-        } else if (status.active) {
+        } else if (state === "active") {
             title = _V("ui", "status_active");
             description = _V("ui", "status_active_hint");
+        } else if (state === "disabled") {
+            title = _V("ui", "status_disabled");
+            description = _V("ui", "status_disabled_hint");
         } else {
             title = _V("ui", "status_inactive");
             description = _V("ui", "status_inactive_hint");
@@ -333,11 +363,8 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         this.statusData = status;
         this.configData = config;
 
-        var heroStateClass = status.loadError
-            ? "spm-hero-unknown"
-            : status.active
-            ? "spm-hero-active"
-            : "spm-hero-inactive";
+        var effectiveState = this.getEffectiveState(status, config);
+        var heroStateClass = "spm-hero-" + effectiveState;
 
         var activeButton = {
             id: "active_button",
@@ -406,6 +433,49 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             html: this.getSummaryCardsHtml(status),
         });
 
+        var switchPanel = {
+            id: "spm_effective_switch_panel",
+            xtype: "panel",
+            anchor: "100%",
+            cls: "spm-switch-panel",
+            border: false,
+            bodyStyle: "background: transparent; padding: 0;",
+            layout: "hbox",
+            layoutConfig: {
+                align: "middle",
+            },
+            height: 88,
+            items: [
+                {
+                    xtype: "panel",
+                    flex: 1,
+                    height: 60,
+                    border: false,
+                    bodyStyle: "background: transparent; padding: 0;",
+                    html:
+                        '<div class="spm-switch-title">' +
+                        _V("ui", "effective_switch") +
+                        "</div>" +
+                        '<div class="spm-switch-copy">' +
+                        _V("ui", "effective_switch_hint") +
+                        "</div>",
+                },
+                {
+                    id: "spm_enabled_switch",
+                    xtype: "syno_checkbox",
+                    boxLabel: _V("ui", "enable"),
+                    checked: !config.loadError && config.enabled !== false,
+                    disabled: config.loadError,
+                    listeners: {
+                        check: function (field, checked) {
+                            this.onEffectiveSwitchChange(field, checked);
+                        },
+                        scope: this,
+                    },
+                },
+            ],
+        };
+
         var note = new Ext.Panel({
             border: false,
             anchor: "100%",
@@ -430,7 +500,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             autoScroll: true,
             bodyStyle: "background: transparent; padding: 0;",
             layout: "anchor",
-            items: [hero, cards, actionBar, note],
+            items: [hero, cards, switchPanel, actionBar, note],
         });
     },
     updateOverview: function (status) {
@@ -440,14 +510,10 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         if (hero) {
             hero.removeClass("spm-hero-active");
             hero.removeClass("spm-hero-inactive");
+            hero.removeClass("spm-hero-disabled");
             hero.removeClass("spm-hero-unknown");
-            if (status.loadError) {
-                hero.addClass("spm-hero-unknown");
-            } else if (status.active) {
-                hero.addClass("spm-hero-active");
-            } else {
-                hero.addClass("spm-hero-inactive");
-            }
+            var state = this.getEffectiveState(status, this.configData);
+            hero.addClass("spm-hero-" + state);
             if (hero.body && hero.body.update) {
                 hero.body.update(this.getHeroHtml(status));
             }
@@ -488,6 +554,70 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         status.active = active;
         status.loadError = false;
         this.updateOverview(status);
+    },
+    onEffectiveSwitchChange: function (field, checked) {
+        if (this.switchUpdating) {
+            return;
+        }
+        this.switchUpdating = true;
+        if (field && field.disable) {
+            field.disable();
+        }
+        Ext.Ajax.request({
+            url: "/webman/3rdparty/SimplePermissionManager/cgi/update-config.cgi",
+            method: "POST",
+            timeout: 60000,
+            jsonData: {
+                enabled: checked,
+            },
+            success: function (response) {
+                var result = null;
+                try {
+                    result = Ext.decode(response.responseText);
+                } catch (error) {
+                    console.log("invalid update-config response", error);
+                }
+                this.finishEffectiveSwitchUpdate(field, checked, result);
+            },
+            failure: function (response) {
+                console.log("update-config request failed", response);
+                this.finishEffectiveSwitchUpdate(field, checked, null);
+            },
+            scope: this,
+        });
+    },
+    finishEffectiveSwitchUpdate: function (field, checked, result) {
+        var success =
+            result &&
+            result.success === true &&
+            typeof result.enabled === "boolean";
+
+        if (success) {
+            this.configData.enabled = result.enabled;
+            this.configData.loadError = false;
+            if (
+                field &&
+                field.getValue &&
+                field.getValue() !== result.enabled &&
+                field.setValue
+            ) {
+                field.setValue(result.enabled);
+            }
+            this.updateOverview(this.statusData);
+        } else {
+            if (field && field.setValue) {
+                field.setValue(!checked);
+            }
+            Ext.Msg.alert(
+                _V("ui", "effective_switch"),
+                _V("ui", "update_config_failed")
+            );
+        }
+
+        this.switchUpdating = false;
+        if (field && field.enable) {
+            field.enable();
+        }
     },
     fetchSynoConfirmPWToken: function (callback) {
         this.sendWebAPI({
@@ -701,6 +831,82 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
                 },
             ],
         });
+    },
+    createAuditToolbar: function () {
+        return new SYNO.ux.Toolbar({
+            items: [
+                {
+                    xtype: "tbtext",
+                    text: _V("ui", "audit_hint"),
+                    cls: "spm-grid-hint",
+                },
+                {
+                    xtype: "tbfill",
+                },
+                {
+                    id: "clear_audit_logs_button",
+                    xtype: "syno_button",
+                    text: _V("ui", "clear_logs"),
+                    handler: this.onClearAuditLogs.bind(this),
+                },
+            ],
+        });
+    },
+    onClearAuditLogs: function () {
+        Ext.Msg.confirm(
+            _V("ui", "clear_logs_title"),
+            _V("ui", "clear_logs_confirm"),
+            function (button) {
+                if (button !== "yes") {
+                    return;
+                }
+                Ext.Ajax.request({
+                    url: "/webman/3rdparty/SimplePermissionManager/cgi/clear-audit-logs.cgi",
+                    method: "POST",
+                    timeout: 60000,
+                    success: function (response) {
+                        var result = null;
+                        try {
+                            result = Ext.decode(response.responseText);
+                        } catch (error) {
+                            console.log("invalid clear-audit-logs response", error);
+                        }
+                        if (result && result.success === true) {
+                            var grid = Ext.getCmp("spm_audit_grid");
+                            if (grid && grid.getStore) {
+                                grid.getStore().load({
+                                    params: {
+                                        offset: 0,
+                                        limit: 10,
+                                    },
+                                });
+                            }
+                            Ext.Msg.alert(
+                                _V("ui", "clear_logs_title"),
+                                String.format(
+                                    _V("ui", "clear_logs_success"),
+                                    result.cleared || 0
+                                )
+                            );
+                        } else {
+                            Ext.Msg.alert(
+                                _V("ui", "clear_logs_title"),
+                                _V("ui", "clear_logs_failed")
+                            );
+                        }
+                    },
+                    failure: function (response) {
+                        console.log("clear-audit-logs request failed", response);
+                        Ext.Msg.alert(
+                            _V("ui", "clear_logs_title"),
+                            _V("ui", "clear_logs_failed")
+                        );
+                    },
+                    scope: this,
+                });
+            },
+            this
+        );
     },
     createTrackedGrid: function (config) {
         var grid = new SYNO.ux.GridPanel(config);
@@ -1147,6 +1353,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         };
 
         var c = {
+            id: "spm_audit_grid",
             store: gridStore,
             colModel: new Ext.grid.ColumnModel({
                 defaults: {
@@ -1208,7 +1415,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             frame: false,
             bbar: paging,
             height: 500,
-            tbar: this.createHintBar(_V("ui", "audit_hint")),
+            tbar: this.createAuditToolbar(),
             cls: "spm-grid resource-monitor-performance",
             listeners: {
                 scope: this,

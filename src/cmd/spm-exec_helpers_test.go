@@ -187,3 +187,58 @@ func TestSignedCommandRunsThroughDescriptor(t *testing.T) {
 		t.Fatalf("signed command output = %q, want %q", output, "descriptor-ok")
 	}
 }
+
+func TestLoadConfigDefaultsEnabledToTrue(t *testing.T) {
+	originalConfigPath := configPath
+	configPath = filepath.Join(t.TempDir(), "config.json")
+	t.Cleanup(func() {
+		configPath = originalConfigPath
+	})
+
+	if err := os.WriteFile(configPath, []byte(`{"trustSignature":true}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	config, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !config.Enabled {
+		t.Fatal("legacy config without enabled must default to enabled")
+	}
+	if !config.TrustSignature {
+		t.Fatal("trustSignature was not loaded")
+	}
+
+	if err = os.WriteFile(configPath, []byte(`{"trustSignature":false,"enabled":false}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	config, err = loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.Enabled {
+		t.Fatal("explicit enabled=false was ignored")
+	}
+}
+
+func TestIsSPMPackageUser(t *testing.T) {
+	originalPermissionsPath := permissionsPath
+	permissionsPath = filepath.Join(t.TempDir(), "permissions.json")
+	t.Cleanup(func() {
+		permissionsPath = originalPermissionsPath
+	})
+
+	if err := os.WriteFile(
+		permissionsPath,
+		[]byte(`{"packages":{"SimplePermissionManager":{"uid":1234}},"users":{}}`),
+		0600,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if !isSPMPackageUser(1234) {
+		t.Fatal("SPM package user was not recognized")
+	}
+	if isSPMPackageUser(5678) {
+		t.Fatal("unrelated user was recognized as the SPM package user")
+	}
+}

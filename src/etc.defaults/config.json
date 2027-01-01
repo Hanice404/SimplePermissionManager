@@ -1,3 +1,4 @@
 {
-    "trustSignature": true
+    "trustSignature": true,
+    "enabled": true
 }

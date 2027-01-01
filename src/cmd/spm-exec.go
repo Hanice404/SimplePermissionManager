@@ -144,6 +144,7 @@ type PublicKey struct {
 
 type Config struct {
 	TrustSignature bool `json:"trustSignature"`
+	Enabled        bool `json:"enabled"`
 }
 
 const signedCommandPath = "/usr/local/sbin:/usr/local/bin:/usr/syno/sbin:/usr/syno/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -176,13 +177,13 @@ func loadConfig() (*Config, error) {
 		return nil, err
 	}
 
-	var config Config
-	err = json.Unmarshal(fileContent, &config)
+	config := &Config{Enabled: true}
+	err = json.Unmarshal(fileContent, config)
 	if err != nil {
 		return nil, err
 	}
 
-	return &config, nil
+	return config, nil
 }
 
 func loadSignature(path string) (*Signature, error) {
@@ -358,7 +359,14 @@ func (p *PermissionChecker) checkPermission() (_user *user.User) {
 		os.Exit(1)
 	}
 
-	var err error
+	var (
+		err           error
+		config        *Config
+		sigPath       string
+		signedCommand *os.File
+		sigInfo       os.FileInfo
+		cmd           = p.commandAndArgs[0]
+	)
 
 	p.uid = os.Getuid()
 
@@ -377,27 +385,26 @@ func (p *PermissionChecker) checkPermission() (_user *user.User) {
 		return
 	}
 
+	config, err = loadConfig()
+	if err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "load config failed: %s\n", err)
+		goto ErrPermission
+	}
+
+	if !config.Enabled {
+		_, _ = fmt.Fprintln(os.Stderr, "permission manager is disabled by the master switch")
+		audit.AddManagerDisabled(cmd, p.uid)
+		os.Exit(1)
+	}
+
 	if p.isUIDPermissionOK() {
 		return
 	}
 
-	var (
-		sigPath       string
-		config        *Config
-		cmd           = p.commandAndArgs[0]
-		signedCommand *os.File
-	)
-
 	sigPath = cmd + ".sig"
-	stat, _ := os.Stat(sigPath)
-	if stat == nil {
+	sigInfo, _ = os.Stat(sigPath)
+	if sigInfo == nil {
 		_, _ = fmt.Fprintf(os.Stderr, "user with uid %d is not in permitted list and there is no signature for %s\n", p.uid, cmd)
-		goto ErrPermission
-	}
-
-	config, err = loadConfig()
-	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "load config failed: %s\n", err)
 		goto ErrPermission
 	}
 
@@ -419,6 +426,37 @@ ErrPermission:
 	audit.AddDenied(cmd, p.uid)
 	os.Exit(1)
 	return
+}
+
+func isSPMPackageUser(uid int) bool {
+	permissions, err := loadPermissionConfig()
+	if err != nil {
+		return false
+	}
+	pkg, ok := permissions.Packages["SimplePermissionManager"]
+	return ok && pkg.UID == uid
+}
+
+func clearAuditLogs() int {
+	if os.Geteuid() != 0 {
+		_, _ = fmt.Println(`{"success":false,"error":"spm-exec is not setuid root"}`)
+		return 1
+	}
+	if os.Getuid() != 0 && !isSPMPackageUser(os.Getuid()) {
+		_, _ = fmt.Println(`{"success":false,"error":"caller is not allowed to manage audit logs"}`)
+		return 1
+	}
+	if err := audit.Init(); err != nil {
+		_, _ = fmt.Println(`{"success":false,"error":"failed to open audit database"}`)
+		return 1
+	}
+	cleared, err := audit.Clear()
+	if err != nil {
+		_, _ = fmt.Println(`{"success":false,"error":"failed to clear audit logs"}`)
+		return 1
+	}
+	fmt.Printf("{\"success\":true,\"cleared\":%d}\n", cleared)
+	return 0
 }
 
 func parseArgs(args []string) (spmArgs []string, commandAndArgs []string) {
@@ -667,6 +705,18 @@ func runCommand(account *user.User, commandAndArgs []string, pid *string, signat
 
 func main() {
 	var pid *string
+
+	if len(os.Args) == 2 && os.Args[1] == "--healthcheck" {
+		if os.Geteuid() != 0 {
+			_, _ = fmt.Fprintln(os.Stderr, "spm-exec is not installed setuid root")
+			os.Exit(1)
+		}
+		fmt.Print("Simple Permission Manager is awesome")
+		os.Exit(0)
+	}
+	if len(os.Args) == 2 && os.Args[1] == "--clear-audit-logs" {
+		os.Exit(clearAuditLogs())
+	}
 
 	spmArgs, commandAndArgs := parseArgs(os.Args[1:])
 
