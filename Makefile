@@ -1,6 +1,6 @@
 SPK_NAME = SimplePermissionManager
 SPK_VERS = 1.0.0
-SPK_REV = 15
+SPK_REV = 16
 SPK_ICON = src/SimplePermissionManager.png
 WIZARDS_DIR = src/wizard
 DSM_UI_DIR = app
@@ -13,7 +13,7 @@ MAINTAINER = jim3ma
 DESCRIPTION = Simple Permission Manager is used to approve some packages' priviledged commands automatically, some drivers packages and other packages need high permission to execute their actions.
 DESCRIPTION_CHS = 权限管理器用于自动批准其他套件的特权命令, 一些驱动套件需要特权命令才可正常执行.
 
-DISPLAY_NAME = Simple Permission Manager
+DISPLAY_NAME = 权限管理器
 DISPLAY_NAME_CHS = 权限管理器
 
 STARTABLE = no

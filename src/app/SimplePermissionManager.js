@@ -36,8 +36,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
 
             allTabs.push({
                 title: _V("ui", "overview"),
-                layout: "fit",
-                items: [this.createOverview()],
+                items: this.createOverview(),
             });
 
             allTabs.push({
@@ -67,7 +66,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
                 maximizable: true,
                 minimizable: true,
                 width: 960,
-                height: 660,
+                height: 620,
                 minWidth: 760,
                 minHeight: 540,
                 padding: "16px",
@@ -94,16 +93,12 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         if (!this.grids) {
             return;
         }
-        var height = Math.max(260, (this.getHeight() || 660) - 145);
+        var height = Math.max(260, (this.getHeight() || 620) - 145);
         Ext.each(this.grids, function (grid) {
             if (grid && grid.setHeight) {
                 grid.setHeight(height);
             }
         });
-        var overview = Ext.getCmp("spm_overview");
-        if (overview && overview.setHeight) {
-            overview.setHeight(height);
-        }
     },
     injectStyles: function () {
         if (
@@ -115,38 +110,6 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         }
 
         var css = [
-            ".spm-overview{padding:0 2px 2px;color:#263445;}",
-            ".spm-hero{box-sizing:border-box;border:1px solid #d7e0ec;border-radius:6px;background-color:#f7f9fc;}",
-            ".spm-hero .x-panel-body{box-sizing:border-box;background:transparent!important;color:inherit!important;padding:22px 24px!important;}",
-            ".spm-hero-active{background-color:#f1faf5;border-color:#c4e4d2;}",
-            ".spm-hero-inactive{background-color:#fff8ea;border-color:#efd8a8;}",
-            ".spm-hero-disabled{background-color:#f4f5f7;border-color:#cfd6e1;}",
-            ".spm-hero-unknown{background-color:#f5f7fa;border-color:#d7e0ec;}",
-            ".spm-hero-top{display:block;}",
-            ".spm-hero-copy{min-width:0;}",
-            ".spm-eyebrow{margin-bottom:2px;color:#69798e;font-size:11px;font-weight:700;letter-spacing:1px;line-height:16px;text-transform:uppercase;}",
-            ".spm-hero-title{display:flex;align-items:center;margin-top:5px;color:#223045;font-size:26px;font-weight:600;line-height:34px;}",
-            ".spm-hero-dot{display:inline-block;width:11px;height:11px;margin-right:12px;border-radius:50%;background:#8896a8;}",
-            ".spm-hero-active .spm-hero-dot{background:#2ba866;box-shadow:0 0 0 5px rgba(43,168,102,0.12);}",
-            ".spm-hero-inactive .spm-hero-dot{background:#d99a20;box-shadow:0 0 0 5px rgba(217,154,32,0.12);}",
-            ".spm-hero-disabled .spm-hero-dot{background:#7f8c9e;box-shadow:0 0 0 5px rgba(127,140,158,0.12);}",
-            ".spm-hero-desc{margin-top:6px;color:#5d6d82;font-size:13px;line-height:20px;}",
-            ".spm-card-row{display:flex;gap:14px;margin-top:14px;}",
-            ".spm-card{box-sizing:border-box;flex:1;min-width:0;padding:16px 18px;border:1px solid #dfe6ef;border-radius:6px;background:#fff;}",
-            ".spm-card-label{color:#68788c;font-size:12px;line-height:18px;}",
-            ".spm-card-value{margin-top:6px;color:#223045;font-size:20px;font-weight:600;line-height:28px;}",
-            ".spm-card-value-ok{color:#1e7a4b;}",
-            ".spm-card-value-warn{color:#946200;}",
-            ".spm-card-detail{margin-top:5px;color:#7a8797;font-size:12px;line-height:18px;}",
-            ".spm-tip{display:flex;gap:12px;margin-top:14px;padding:13px 16px;border-left:3px solid #4d84d6;border-radius:3px;background:#f4f8fd;color:#56677c;font-size:12px;line-height:19px;}",
-            ".spm-tip-title{color:#31527d;font-weight:600;white-space:nowrap;}",
-            ".spm-tip-body{min-width:0;}",
-            ".spm-action-panel{box-sizing:border-box;margin-top:14px;border:1px dashed #d9c292;border-radius:6px;background:#fffdf8;}",
-            ".spm-action-panel .x-panel-body{box-sizing:border-box;background:transparent!important;padding:14px 16px!important;}",
-            ".spm-action-panel .x-btn{margin-left:18px;}",
-            ".spm-action-title{margin-bottom:2px;color:#4d3e23;font-size:13px;font-weight:600;line-height:19px;}",
-            ".spm-action-copy{color:#665a45;font-size:12px;line-height:19px;}",
-            ".spm-effective-button-wrap .x-panel-body{background:transparent!important;padding:0!important;}",
             ".spm-grid .x-grid3-header{background:#f5f8fc;}",
             ".spm-grid .x-grid3-hd-inner{color:#405168;font-weight:600;}",
             ".spm-grid .x-grid3-cell-inner{color:#344256;}",
@@ -157,7 +120,6 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             ".spm-badge-neutral{background:#edf0f5;color:#5f6d80;}",
             ".spm-muted{color:#8c98a8;}",
             ".spm-cell-ellipsis{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
-            "@media (max-width:840px){.spm-card-row{display:block}.spm-card{display:block;margin-bottom:10px}}",
         ].join("");
 
         Ext.util.CSS.createStyleSheet(css, "spm-ui-style");
@@ -235,23 +197,6 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
 
         return config;
     },
-    createSummaryCardHtml: function (label, value, detail, valueClass) {
-        return (
-            '<div class="spm-card">' +
-            '<div class="spm-card-label">' +
-            label +
-            "</div>" +
-            '<div class="spm-card-value ' +
-            (valueClass || "") +
-            '">' +
-            value +
-            "</div>" +
-            '<div class="spm-card-detail">' +
-            detail +
-            "</div>" +
-            "</div>"
-        );
-    },
     getEffectiveState: function (status, config) {
         if (!status || status.loadError) {
             return "unknown";
@@ -267,88 +212,67 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         }
         return "active";
     },
-    getHeroHtml: function (status) {
-        var title;
-        var description;
-        var state = this.getEffectiveState(status, this.configData);
-
-        if (state === "unknown") {
-            title = _V("ui", "status_unknown");
-            description = _V("ui", "status_unknown_hint");
-        } else if (state === "active") {
-            title = _V("ui", "status_active");
-            description = _V("ui", "status_active_hint");
-        } else if (state === "disabled") {
-            title = _V("ui", "status_disabled");
-            description = _V("ui", "status_disabled_hint");
-        } else {
-            title = _V("ui", "status_inactive");
-            description = _V("ui", "status_inactive_hint");
+    getStatusPresentation: function (status, config) {
+        var state = this.getEffectiveState(status, config);
+        if (state === "active") {
+            return {
+                text: _V("ui", "status_active"),
+                color: "#1e7a4b",
+            };
         }
-
-        return (
-            '<div class="spm-hero-top">' +
-            '<div class="spm-hero-copy">' +
-            '<div class="spm-eyebrow">' +
-            _V("ui", "status") +
-            "</div>" +
-            '<div class="spm-hero-title"><span class="spm-hero-dot"></span>' +
-            title +
-            "</div>" +
-            '<div class="spm-hero-desc">' +
-            description +
-            "</div>" +
-            "</div>"
-        );
+        if (state === "disabled") {
+            return {
+                text: _V("ui", "status_disabled"),
+                color: "#65758b",
+            };
+        }
+        if (state === "inactive") {
+            return {
+                text: _V("ui", "status_inactive"),
+                color: "#b26a00",
+            };
+        }
+        return {
+            text: _V("ui", "status_unknown"),
+            color: "#65758b",
+        };
     },
-    getSummaryCardsHtml: function (status) {
-        var config = this.configData || {loadError: true};
-        var dsmVersion = _V("ui", "unknown");
-        var dsmDetail = _V("ui", "dsm_version_unknown");
-        if (!status.loadError && status.major) {
-            dsmVersion = "DSM " + status.major + "." + status.minor;
-            dsmDetail = status.base
-                ? _V("ui", "dsm_build") + " " + status.base
-                : _V("ui", "dsm_version_detail");
+    createOverviewRow: function (label, value, options) {
+        options = options || {};
+        var valueField = {
+            xtype: "syno_displayfield",
+            value: value,
+            width: options.width || 360,
+        };
+        if (options.id) {
+            valueField.id = options.id;
         }
-
-        var trustValue = _V("ui", "unknown");
-        var trustDetail = _V("ui", "config_unknown_hint");
-        var trustClass = "";
-        if (!config.loadError) {
-            if (config.trustSignature) {
-                trustValue = _V("ui", "signature_trust_enabled");
-                trustDetail = _V("ui", "signature_trust_enabled_hint");
-                trustClass = "spm-card-value-ok";
-            } else {
-                trustValue = _V("ui", "signature_trust_disabled");
-                trustDetail = _V("ui", "signature_trust_disabled_hint");
-                trustClass = "spm-card-value-warn";
-            }
+        if (options.style) {
+            valueField.style = options.style;
         }
-
-        return (
-            '<div class="spm-card-row">' +
-            this.createSummaryCardHtml(
-                _V("ui", "dsm_version"),
-                dsmVersion,
-                dsmDetail,
-                ""
-            ) +
-            this.createSummaryCardHtml(
-                _V("ui", "trust_signature"),
-                trustValue,
-                trustDetail,
-                trustClass
-            ) +
-            this.createSummaryCardHtml(
-                _V("ui", "authorization_mode"),
-                _V("ui", "authorization_uid"),
-                _V("ui", "authorization_uid_hint"),
-                ""
-            ) +
-            "</div>"
-        );
+        return {
+            xtype: "syno_compositefield",
+            hideLabel: true,
+            items: [
+                {
+                    xtype: "syno_displayfield",
+                    value: label + _T("common", "pure_colon"),
+                    width: 160,
+                },
+                valueField,
+            ],
+        };
+    },
+    createOverviewButtonRow: function (button) {
+        return {
+            xtype: "panel",
+            border: false,
+            bodyStyle: "background: transparent; padding: 0;",
+            layout: "fit",
+            height: 34,
+            anchor: "100%",
+            items: [button],
+        };
     },
     createOverview: function () {
         var status = this.loadStatus();
@@ -356,155 +280,170 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         this.statusData = status;
         this.configData = config;
 
-        var effectiveState = this.getEffectiveState(status, config);
-        var heroStateClass = "spm-hero-" + effectiveState;
+        var statusDisplay = this.getStatusPresentation(status, config);
+        var dsmVersion = _V("ui", "dsm_version_unknown");
+        if (!status.loadError && status.major) {
+            dsmVersion = "DSM " + status.major + "." + status.minor;
+            if (status.base) {
+                dsmVersion += " (" + status.base + ")";
+            }
+        }
 
+        var trustText = _V("ui", "unknown");
+        var trustStyle = {color: "#65758b"};
+        if (!config.loadError) {
+            if (config.trustSignature) {
+                trustText = _V("ui", "signature_trust_enabled");
+                trustStyle = {color: "#1e7a4b", fontWeight: "600"};
+            } else {
+                trustText = _V("ui", "signature_trust_disabled");
+                trustStyle = {color: "#b26a00", fontWeight: "600"};
+            }
+        }
+
+        var statusFieldSet = new SYNO.ux.FieldSet({
+            title: _V("ui", "overview_status_section"),
+            collapsible: false,
+            items: [
+                this.createOverviewRow(
+                    _V("ui", "status"),
+                    statusDisplay.text,
+                    {
+                        id: "overview_status_value",
+                        style: {
+                            color: statusDisplay.color,
+                            fontWeight: "600",
+                        },
+                    }
+                ),
+                this.createOverviewRow(
+                    _V("ui", "dsm_version"),
+                    dsmVersion,
+                    {width: 360}
+                ),
+            ],
+        });
+
+        var authorizationFieldSet = new SYNO.ux.FieldSet({
+            title: _V("ui", "overview_permissions_section"),
+            collapsible: false,
+            items: [
+                this.createOverviewRow(
+                    _V("ui", "trust_signature"),
+                    trustText,
+                    {style: trustStyle, width: 360}
+                ),
+                this.createOverviewRow(
+                    _V("ui", "authorization_mode"),
+                    _V("ui", "authorization_uid"),
+                    {width: 360}
+                ),
+            ],
+        });
+
+        var switchButton = {
+            id: "spm_enabled_switch_button",
+            xtype: "syno_button",
+            btnStyle: "blue",
+            text: this.getEffectiveSwitchText(config),
+            disabled: config.loadError,
+            handler: this.onToggleEffectiveSwitch.bind(this),
+        };
+        var switchRow = this.createOverviewButtonRow(switchButton);
+        switchRow.id = "spm_effective_switch_panel";
+
+        var controlFieldSet = new SYNO.ux.FieldSet({
+            title: _V("ui", "overview_control_section"),
+            collapsible: false,
+            items: [
+                {
+                    xtype: "syno_displayfield",
+                    hideLabel: true,
+                    value: _V("ui", "effective_switch_hint"),
+                    width: 600,
+                },
+                switchRow,
+            ],
+        });
+
+        var activeHandler = this.onActive.bind(this);
+        if (status.major == 7 && (status.minor == 0 || status.minor == 1)) {
+            activeHandler = this.onActiveDirectly.bind(this);
+        }
         var activeButton = {
             id: "active_button",
             xtype: "syno_button",
             btnStyle: "blue",
             text: _V("ui", "activate"),
-            width: 116,
-            hidden: status.active || status.loadError,
-            handler: this.onActive.bind(this),
+            handler: activeHandler,
         };
-
-        if (status.major == 7) {
-            if (status.minor == 0 || status.minor == 1) {
-                activeButton.handler = this.onActiveDirectly.bind(this);
-            }
-        }
-
-        var actionBar = {
-            id: "spm_activation_bar",
-            xtype: "panel",
-            anchor: "100%",
-            cls: "spm-action-panel",
-            border: false,
-            bodyStyle: "background: transparent; padding: 0;",
-            layout: "hbox",
-            layoutConfig: {
-                align: "middle",
-            },
-            height: 92,
+        var activationRow = this.createOverviewButtonRow(activeButton);
+        var activationFieldSet = new SYNO.ux.FieldSet({
+            id: "spm_activation_fieldset",
+            title: _V("ui", "overview_activation_section"),
+            collapsible: false,
             hidden: status.active || status.loadError,
             items: [
                 {
-                    xtype: "panel",
-                    flex: 1,
-                    height: 60,
-                    border: false,
-                    bodyStyle: "background: transparent; padding: 0;",
-                    html:
-                        '<div class="spm-action-title">' +
-                        _V("ui", "activate_title") +
-                        "</div>" +
-                        '<div class="spm-action-copy">' +
-                        _V("ui", "activate_hint") +
-                        "</div>",
+                    xtype: "syno_displayfield",
+                    hideLabel: true,
+                    value: _V("ui", "activate_hint"),
+                    width: 600,
                 },
-                activeButton,
+                activationRow,
             ],
-        };
-
-        var hero = new Ext.Panel({
-            id: "spm_status_hero",
-            border: false,
-            anchor: "100%",
-            height: 134,
-            cls: "spm-hero " + heroStateClass,
-            bodyStyle: "background: transparent; padding: 0;",
-            html: this.getHeroHtml(status),
         });
 
-        var cards = new Ext.Panel({
-            id: "spm_summary_cards",
-            border: false,
-            anchor: "100%",
-            height: 154,
-            bodyStyle: "background: transparent; padding: 0;",
-            html: this.getSummaryCardsHtml(status),
-        });
-
-        var switchPanel = {
-            id: "spm_effective_switch_panel",
-            xtype: "panel",
-            anchor: "100%",
-            cls: "spm-effective-button-wrap",
-            border: false,
-            bodyStyle: "background: transparent; padding: 0;",
-            layout: "fit",
-            height: 42,
-            style: "margin-top: 14px;",
+        var noteFieldSet = new SYNO.ux.FieldSet({
+            title: _V("ui", "permission_note_title"),
+            collapsible: false,
             items: [
                 {
-                    id: "spm_enabled_switch_button",
-                    xtype: "syno_button",
-                    text: this.getEffectiveSwitchText(config),
-                    disabled: config.loadError,
-                    handler: this.onToggleEffectiveSwitch.bind(this),
+                    xtype: "syno_displayfield",
+                    hideLabel: true,
+                    value: _V("ui", "permission_note"),
+                    width: 600,
                 },
             ],
-        };
-
-        var note = new Ext.Panel({
-            border: false,
-            anchor: "100%",
-            height: 68,
-            bodyStyle: "background: transparent; padding: 0;",
-            html:
-                '<div class="spm-tip">' +
-                '<div class="spm-tip-title">' +
-                _V("ui", "permission_note_title") +
-                "</div>" +
-                '<div class="spm-tip-body">' +
-                _V("ui", "permission_note") +
-                "</div>" +
-                "</div>",
         });
 
-        return new Ext.Panel({
-            id: "spm_overview",
-            cls: "spm-overview",
-            border: false,
-            height: 500,
-            autoScroll: true,
-            bodyStyle: "background: transparent; padding: 0;",
-            layout: "anchor",
-            items: [hero, cards, switchPanel, actionBar, note],
-        });
+        return [
+            statusFieldSet,
+            authorizationFieldSet,
+            controlFieldSet,
+            activationFieldSet,
+            noteFieldSet,
+        ];
     },
     updateOverview: function (status) {
         this.statusData = status;
 
-        var hero = Ext.getCmp("spm_status_hero");
-        if (hero) {
-            hero.removeClass("spm-hero-active");
-            hero.removeClass("spm-hero-inactive");
-            hero.removeClass("spm-hero-disabled");
-            hero.removeClass("spm-hero-unknown");
-            var state = this.getEffectiveState(status, this.configData);
-            hero.addClass("spm-hero-" + state);
-            if (hero.body && hero.body.update) {
-                hero.body.update(this.getHeroHtml(status));
+        var statusField = Ext.getCmp("overview_status_value");
+        if (statusField) {
+            var presentation = this.getStatusPresentation(status, this.configData);
+            statusField.setValue(presentation.text);
+            statusField.style = {
+                color: presentation.color,
+                fontWeight: "600",
+            };
+            if (statusField.el) {
+                statusField.el.setStyle({
+                    color: presentation.color,
+                    "font-weight": "600",
+                });
             }
-        }
-
-        var cards = Ext.getCmp("spm_summary_cards");
-        if (cards && cards.body && cards.body.update) {
-            cards.body.update(this.getSummaryCardsHtml(status));
         }
 
         var visible = !status.active && !status.loadError;
-        var actionBar = Ext.getCmp("spm_activation_bar");
-        if (actionBar) {
+        var activationFieldSet = Ext.getCmp("spm_activation_fieldset");
+        if (activationFieldSet) {
             if (visible) {
-                actionBar.show();
+                activationFieldSet.show();
             } else {
-                actionBar.hide();
+                activationFieldSet.hide();
             }
-            if (actionBar.doLayout) {
-                actionBar.doLayout();
+            if (activationFieldSet.ownerCt && activationFieldSet.ownerCt.doLayout) {
+                activationFieldSet.ownerCt.doLayout();
             }
         }
         var activeButton = Ext.getCmp("active_button");
@@ -515,10 +454,8 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
                 activeButton.hide();
             }
         }
-        var overview = Ext.getCmp("spm_overview");
-        if (overview && overview.doLayout) {
-            overview.doLayout();
-        }
+
+        this.updateEffectiveSwitchButton();
     },
     setOverviewActive: function (active) {
         var status = Ext.apply({}, this.statusData || {});
