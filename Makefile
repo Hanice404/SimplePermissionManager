@@ -1,6 +1,6 @@
 SPK_NAME = SimplePermissionManager
 SPK_VERS = 1.0.0
-SPK_REV = 17
+SPK_REV = 18
 SPK_ICON = src/SimplePermissionManager.png
 WIZARDS_DIR = src/wizard
 DSM_UI_DIR = app
@@ -9,6 +9,8 @@ DSM_APP_NAME = SynoCommunity.SimplePermissionManager.AppInstance
 DSM_UI_CONFIG = src/app/config
 
 MAINTAINER = Hanice404
+MAINTAINER_URL = https://github.com/Hanice404
+DISABLE_GITHUB_MAINTAINER = 1
 
 DESCRIPTION = Simple Permission Manager is used to approve some packages' priviledged commands automatically, some drivers packages and other packages need high permission to execute their actions.
 DESCRIPTION_CHS = 权限管理器用于自动批准其他套件的特权命令, 一些驱动套件需要特权命令才可正常执行.
