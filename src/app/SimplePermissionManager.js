@@ -36,7 +36,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
 
             allTabs.push({
                 title: _V("ui", "overview"),
-                items: this.createOverview(),
+                items: [this.createOverview()],
             });
 
             allTabs.push({
@@ -110,6 +110,31 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         }
 
         var css = [
+            ".spm-overview-panel .x-panel-body{background:transparent!important;padding:0!important;}",
+            ".spm-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:2px 0 4px;box-sizing:border-box;}",
+            ".spm-card{box-sizing:border-box;min-height:174px;padding:16px 18px;border:1px solid transparent;border-radius:6px;}",
+            ".spm-card-title{display:flex;align-items:center;margin-bottom:12px;color:#243244;font-size:15px;font-weight:600;line-height:22px;}",
+            ".spm-card-title:before{content:'';display:inline-block;width:4px;height:16px;margin-right:9px;border-radius:2px;background:#4a87d8;}",
+            ".spm-card-status{background-color:#eef8f2;border-color:#cee6d8;}",
+            ".spm-card-status .spm-card-title:before{background:#2ea866;}",
+            ".spm-card-auth{background-color:#f4f1ff;border-color:#dcd5f4;}",
+            ".spm-card-auth .spm-card-title:before{background:#7662d8;}",
+            ".spm-card-control{background-color:#fff7e8;border-color:#f0dfba;}",
+            ".spm-card-control .spm-card-title:before{background:#d99a20;}",
+            ".spm-card-info{background-color:#f1f6fb;border-color:#d9e4ef;}",
+            ".spm-card-info .spm-card-title:before{background:#5e88b8;}",
+            ".spm-kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;line-height:20px;}",
+            ".spm-k{color:#66768c;white-space:nowrap;}",
+            ".spm-v{color:#223045;font-weight:600;text-align:right;word-break:break-word;}",
+            ".spm-status-ok{color:#1e7a4b;}",
+            ".spm-status-warn{color:#b26a00;}",
+            ".spm-status-off{color:#65758b;}",
+            ".spm-hint,.spm-copy{color:#566579;font-size:12px;line-height:20px;}",
+            ".spm-activation-box{margin-top:10px;padding-top:10px;border-top:1px solid rgba(110,136,164,0.24);}",
+            ".spm-action-button{display:block;box-sizing:border-box;width:100%;height:38px;margin-top:12px;padding:0 14px;border:0;border-radius:4px;background:#2f80ed;color:#fff;font-family:inherit;font-size:13px;font-weight:600;line-height:38px;text-align:center;cursor:pointer;}",
+            ".spm-action-button:hover{background:#266fd4;}",
+            ".spm-action-button:active{background:#205fb8;}",
+            ".spm-action-button:disabled{background:#c7d0dc;color:#fff;cursor:default;}",
             ".spm-grid .x-grid3-header{background:#f5f8fc;}",
             ".spm-grid .x-grid3-hd-inner{color:#405168;font-weight:600;}",
             ".spm-grid .x-grid3-cell-inner{color:#344256;}",
@@ -217,69 +242,60 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         if (state === "active") {
             return {
                 text: _V("ui", "status_active"),
-                color: "#1e7a4b",
+                className: "spm-status-ok",
             };
         }
         if (state === "disabled") {
             return {
                 text: _V("ui", "status_disabled"),
-                color: "#65758b",
+                className: "spm-status-off",
             };
         }
         if (state === "inactive") {
             return {
                 text: _V("ui", "status_inactive"),
-                color: "#b26a00",
+                className: "spm-status-warn",
             };
         }
         return {
             text: _V("ui", "status_unknown"),
-            color: "#65758b",
+            className: "spm-status-off",
         };
     },
-    createOverviewRow: function (label, value, options) {
-        options = options || {};
-        var valueField = {
-            xtype: "syno_displayfield",
-            value: value,
-            width: options.width || 360,
-        };
-        if (options.id) {
-            valueField.id = options.id;
-        }
-        if (options.style) {
-            valueField.style = options.style;
-        }
-        return {
-            xtype: "syno_compositefield",
-            hideLabel: true,
-            items: [
-                {
-                    xtype: "syno_displayfield",
-                    value: label + _T("common", "pure_colon"),
-                    width: 160,
-                },
-                valueField,
-            ],
-        };
+    encodeOverviewValue: function (value) {
+        return Ext.util.Format.htmlEncode(
+            String(value === null || value === undefined ? "" : value)
+        );
     },
-    createOverviewButtonRow: function (button) {
-        return {
-            xtype: "panel",
-            border: false,
-            bodyStyle: "background: transparent; padding: 0;",
-            layout: "fit",
-            height: 34,
-            anchor: "100%",
-            items: [button],
-        };
+    createOverviewCardHtml: function (className, title, bodyHtml) {
+        return (
+            '<div class="spm-card ' +
+            className +
+            '">' +
+            '<div class="spm-card-title">' +
+            this.encodeOverviewValue(title) +
+            "</div>" +
+            bodyHtml +
+            "</div>"
+        );
     },
-    createOverview: function () {
-        var status = this.loadStatus();
-        var config = this.loadConfig();
-        this.statusData = status;
-        this.configData = config;
-
+    createOverviewKeyValueHtml: function (label, value, valueId, valueClass) {
+        return (
+            '<div class="spm-kv">' +
+            '<span class="spm-k">' +
+            this.encodeOverviewValue(label) +
+            "</span>" +
+            '<span class="spm-v ' +
+            (valueClass || "") +
+            '"' +
+            (valueId ? ' id="' + valueId + '"' : "") +
+            ">" +
+            this.encodeOverviewValue(value) +
+            "</span>" +
+            "</div>"
+        );
+    },
+    buildOverviewHtml: function (status, config) {
         var statusDisplay = this.getStatusPresentation(status, config);
         var dsmVersion = _V("ui", "dsm_version_unknown");
         if (!status.loadError && status.major) {
@@ -290,168 +306,175 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         }
 
         var trustText = _V("ui", "unknown");
-        var trustStyle = {color: "#65758b"};
+        var trustClass = "spm-status-off";
         if (!config.loadError) {
             if (config.trustSignature) {
                 trustText = _V("ui", "signature_trust_enabled");
-                trustStyle = {color: "#1e7a4b", fontWeight: "600"};
+                trustClass = "spm-status-ok";
             } else {
                 trustText = _V("ui", "signature_trust_disabled");
-                trustStyle = {color: "#b26a00", fontWeight: "600"};
+                trustClass = "spm-status-warn";
             }
         }
 
-        var statusFieldSet = new SYNO.ux.FieldSet({
-            title: _V("ui", "overview_status_section"),
-            collapsible: false,
-            items: [
-                this.createOverviewRow(
-                    _V("ui", "status"),
-                    statusDisplay.text,
-                    {
-                        id: "overview_status_value",
-                        style: {
-                            color: statusDisplay.color,
-                            fontWeight: "600",
-                        },
+        var activationVisible = !status.active && !status.loadError;
+        var activationStyle = activationVisible ? "" : ' style="display: none;"';
+        var statusBody =
+            this.createOverviewKeyValueHtml(
+                _V("ui", "status"),
+                statusDisplay.text,
+                "spm_status_value",
+                statusDisplay.className
+            ) +
+            this.createOverviewKeyValueHtml(
+                _V("ui", "dsm_version"),
+                dsmVersion,
+                "spm_dsm_version",
+                ""
+            ) +
+            '<div id="spm_activation_box" class="spm-activation-box"' +
+            activationStyle +
+            ">" +
+            '<div class="spm-hint">' +
+            this.encodeOverviewValue(_V("ui", "activate_hint")) +
+            "</div>" +
+            '<button type="button" id="spm_activate_button" class="spm-action-button">' +
+            this.encodeOverviewValue(_V("ui", "activate")) +
+            "</button>" +
+            "</div>";
+
+        var authorizationBody =
+            this.createOverviewKeyValueHtml(
+                _V("ui", "trust_signature"),
+                trustText,
+                "spm_trust_value",
+                trustClass
+            ) +
+            this.createOverviewKeyValueHtml(
+                _V("ui", "authorization_mode"),
+                _V("ui", "authorization_uid"),
+                "",
+                ""
+            );
+
+        var switchDisabled = config.loadError ? " disabled" : "";
+        var controlBody =
+            '<div class="spm-hint">' +
+            this.encodeOverviewValue(_V("ui", "effective_switch_hint")) +
+            "</div>" +
+            '<button type="button" id="spm_enabled_switch_button" class="spm-action-button"' +
+            switchDisabled +
+            ">" +
+            this.encodeOverviewValue(this.getEffectiveSwitchText(config)) +
+            "</button>";
+
+        var noteBody =
+            '<div class="spm-copy">' +
+            this.encodeOverviewValue(_V("ui", "permission_note")) +
+            "</div>";
+
+        return (
+            '<div class="spm-card-grid">' +
+            this.createOverviewCardHtml(
+                "spm-card-status",
+                _V("ui", "overview_status_section"),
+                statusBody
+            ) +
+            this.createOverviewCardHtml(
+                "spm-card-auth",
+                _V("ui", "overview_permissions_section"),
+                authorizationBody
+            ) +
+            this.createOverviewCardHtml(
+                "spm-card-control",
+                _V("ui", "overview_control_section"),
+                controlBody
+            ) +
+            this.createOverviewCardHtml(
+                "spm-card-info",
+                _V("ui", "permission_note_title"),
+                noteBody
+            ) +
+            "</div>"
+        );
+    },
+    createOverview: function () {
+        var status = this.loadStatus();
+        var config = this.loadConfig();
+        this.statusData = status;
+        this.configData = config;
+
+        return new Ext.Panel({
+            cls: "spm-overview-panel",
+            border: false,
+            height: 390,
+            autoScroll: true,
+            bodyStyle: "background: transparent; padding: 0;",
+            html: this.buildOverviewHtml(status, config),
+            listeners: {
+                afterrender: function () {
+                    this.bindOverviewActions();
+                },
+                scope: this,
+            },
+        });
+    },
+    bindOverviewActions: function () {
+        var switchButton = Ext.get("spm_enabled_switch_button");
+        if (switchButton) {
+            switchButton.on(
+                "click",
+                function (event) {
+                    if (event) {
+                        event.stopEvent();
                     }
-                ),
-                this.createOverviewRow(
-                    _V("ui", "dsm_version"),
-                    dsmVersion,
-                    {width: 360}
-                ),
-            ],
-        });
-
-        var authorizationFieldSet = new SYNO.ux.FieldSet({
-            title: _V("ui", "overview_permissions_section"),
-            collapsible: false,
-            items: [
-                this.createOverviewRow(
-                    _V("ui", "trust_signature"),
-                    trustText,
-                    {style: trustStyle, width: 360}
-                ),
-                this.createOverviewRow(
-                    _V("ui", "authorization_mode"),
-                    _V("ui", "authorization_uid"),
-                    {width: 360}
-                ),
-            ],
-        });
-
-        var switchButton = {
-            id: "spm_enabled_switch_button",
-            xtype: "syno_button",
-            btnStyle: "blue",
-            text: this.getEffectiveSwitchText(config),
-            disabled: config.loadError,
-            handler: this.onToggleEffectiveSwitch.bind(this),
-        };
-        var switchRow = this.createOverviewButtonRow(switchButton);
-        switchRow.id = "spm_effective_switch_panel";
-
-        var controlFieldSet = new SYNO.ux.FieldSet({
-            title: _V("ui", "overview_control_section"),
-            collapsible: false,
-            items: [
-                {
-                    xtype: "syno_displayfield",
-                    hideLabel: true,
-                    value: _V("ui", "effective_switch_hint"),
-                    width: 600,
+                    this.onToggleEffectiveSwitch();
                 },
-                switchRow,
-            ],
-        });
-
-        var activeHandler = this.onActive.bind(this);
-        if (status.major == 7 && (status.minor == 0 || status.minor == 1)) {
-            activeHandler = this.onActiveDirectly.bind(this);
+                this
+            );
         }
-        var activeButton = {
-            id: "active_button",
-            xtype: "syno_button",
-            btnStyle: "blue",
-            text: _V("ui", "activate"),
-            handler: activeHandler,
-        };
-        var activationRow = this.createOverviewButtonRow(activeButton);
-        var activationFieldSet = new SYNO.ux.FieldSet({
-            id: "spm_activation_fieldset",
-            title: _V("ui", "overview_activation_section"),
-            collapsible: false,
-            hidden: status.active || status.loadError,
-            items: [
-                {
-                    xtype: "syno_displayfield",
-                    hideLabel: true,
-                    value: _V("ui", "activate_hint"),
-                    width: 600,
+        var activateButton = Ext.get("spm_activate_button");
+        if (activateButton) {
+            activateButton.on(
+                "click",
+                function (event) {
+                    if (event) {
+                        event.stopEvent();
+                    }
+                    this.onOverviewActivate();
                 },
-                activationRow,
-            ],
-        });
-
-        var noteFieldSet = new SYNO.ux.FieldSet({
-            title: _V("ui", "permission_note_title"),
-            collapsible: false,
-            items: [
-                {
-                    xtype: "syno_displayfield",
-                    hideLabel: true,
-                    value: _V("ui", "permission_note"),
-                    width: 600,
-                },
-            ],
-        });
-
-        return [
-            statusFieldSet,
-            authorizationFieldSet,
-            controlFieldSet,
-            activationFieldSet,
-            noteFieldSet,
-        ];
+                this
+            );
+        }
+    },
+    onOverviewActivate: function () {
+        if (
+            this.statusData &&
+            this.statusData.major == 7 &&
+            (this.statusData.minor == 0 || this.statusData.minor == 1)
+        ) {
+            this.onActiveDirectly();
+        } else {
+            this.onActive();
+        }
     },
     updateOverview: function (status) {
         this.statusData = status;
 
-        var statusField = Ext.getCmp("overview_status_value");
+        var statusField = Ext.get("spm_status_value");
         if (statusField) {
             var presentation = this.getStatusPresentation(status, this.configData);
-            statusField.setValue(presentation.text);
-            statusField.style = {
-                color: presentation.color,
-                fontWeight: "600",
-            };
-            if (statusField.el) {
-                statusField.el.setStyle({
-                    color: presentation.color,
-                    "font-weight": "600",
-                });
-            }
+            statusField.dom.textContent = presentation.text;
+            statusField.dom.className = "spm-v " + presentation.className;
         }
 
         var visible = !status.active && !status.loadError;
-        var activationFieldSet = Ext.getCmp("spm_activation_fieldset");
-        if (activationFieldSet) {
+        var activationBox = Ext.get("spm_activation_box");
+        if (activationBox) {
             if (visible) {
-                activationFieldSet.show();
+                activationBox.show();
             } else {
-                activationFieldSet.hide();
-            }
-            if (activationFieldSet.ownerCt && activationFieldSet.ownerCt.doLayout) {
-                activationFieldSet.ownerCt.doLayout();
-            }
-        }
-        var activeButton = Ext.getCmp("active_button");
-        if (activeButton) {
-            if (visible) {
-                activeButton.show();
-            } else {
-                activeButton.hide();
+                activationBox.hide();
             }
         }
 
@@ -472,20 +495,17 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             : _V("ui", "effective_switch_on");
     },
     updateEffectiveSwitchButton: function () {
-        var button = Ext.getCmp("spm_enabled_switch_button");
+        var button = Ext.get("spm_enabled_switch_button");
         if (!button) {
             return;
         }
         var config = this.configData || {loadError: true};
-        if (button.setText) {
-            button.setText(this.getEffectiveSwitchText(config));
-        }
-        if (config.loadError) {
-            if (button.disable) {
-                button.disable();
-            }
-        } else if (button.enable) {
-            button.enable();
+        button.dom.disabled = !!(config.loadError || this.switchUpdating);
+        var text = this.getEffectiveSwitchText(config);
+        if (typeof button.dom.textContent !== "undefined") {
+            button.dom.textContent = text;
+        } else {
+            button.dom.innerText = text;
         }
     },
     onToggleEffectiveSwitch: function () {
@@ -503,10 +523,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             return;
         }
         this.switchUpdating = true;
-        var button = Ext.getCmp("spm_enabled_switch_button");
-        if (button && button.disable) {
-            button.disable();
-        }
+        this.updateEffectiveSwitchButton();
         Ext.Ajax.request({
             url: "/webman/3rdparty/SimplePermissionManager/cgi/update-config.cgi",
             method: "POST",
