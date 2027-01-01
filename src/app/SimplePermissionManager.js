@@ -99,6 +99,11 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
                 grid.setHeight(height);
             }
         });
+        var overviewPanel = Ext.getCmp("spm_overview_panel");
+        if (overviewPanel && overviewPanel.setHeight) {
+            overviewPanel.setHeight(height);
+            this.resizeOverviewPanel(height);
+        }
     },
     injectStyles: function () {
         var existing = document.getElementById("spm-ui-style");
@@ -108,8 +113,8 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
 
         var css = [
             ".spm-overview-panel .x-panel-body{background:transparent!important;padding:0!important;}",
-            ".spm-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:2px 0 4px;box-sizing:border-box;}",
-            ".spm-card{box-sizing:border-box;min-height:174px;padding:16px 18px;border:1px solid transparent;border-radius:6px;}",
+            ".spm-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;height:100%;min-height:0;padding:2px 0 4px;box-sizing:border-box;}",
+            ".spm-card{box-sizing:border-box;min-height:0;min-width:0;overflow:auto;padding:16px 18px;border:1px solid transparent;border-radius:6px;}",
             ".spm-card-title{display:flex;align-items:center;margin-bottom:12px;color:#243244;font-size:15px;font-weight:600;line-height:22px;}",
             ".spm-card-title:before{content:'';display:inline-block;width:4px;height:16px;margin-right:9px;border-radius:2px;background:#4a87d8;}",
             ".spm-card-status{background-color:#eef8f2;border-color:#cee6d8;}",
@@ -375,7 +380,7 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
             "</div>";
 
         return (
-            '<div class="spm-card-grid">' +
+            '<div id="spm_overview_grid" class="spm-card-grid">' +
             this.createOverviewCardHtml(
                 "spm-card-status",
                 _V("ui", "overview_status_section"),
@@ -406,19 +411,31 @@ Ext.define("SynoCommunity.SimplePermissionManager.AppWindow", {
         this.configData = config;
 
         return new Ext.Panel({
+            id: "spm_overview_panel",
             cls: "spm-overview-panel",
             border: false,
-            height: 390,
-            autoScroll: true,
+            height: 475,
             bodyStyle: "background: transparent; padding: 0;",
             html: this.buildOverviewHtml(status, config),
             listeners: {
                 afterrender: function () {
+                    this.resizeOverviewPanel();
                     this.bindOverviewActions();
                 },
                 scope: this,
             },
         });
+    },
+    resizeOverviewPanel: function (height) {
+        var panel = Ext.getCmp("spm_overview_panel");
+        var grid = Ext.get("spm_overview_grid");
+        if (!panel || !grid) {
+            return;
+        }
+        height = height || panel.getHeight();
+        if (height > 0) {
+            grid.setHeight(Math.max(260, height));
+        }
     },
     bindOverviewActions: function () {
         var switchButton = Ext.get("spm_enabled_switch_button");
